@@ -1,10 +1,111 @@
 'use client'
 
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import SearchBar from './components/searchBar'
 import LanguageCard from './components/languageCard'
 import LanguageSettings from './components/languageSettings'
 import WordList from './components/wordList'
+
+const descriptions = [
+  { text: 'Pesquise qualquer palavra, frase ou expressão e veja a tradução em múltiplos idiomas simultaneamente.', lang: 'Português' },
+  { text: 'Search any word, phrase or expression and see translations in multiple languages simultaneously.', lang: 'English' },
+  { text: 'Busca cualquier palabra, frase o expresión y ve traducciones en múltiples idiomas simultáneamente.', lang: 'Español' },
+  { text: 'Recherchez un mot, une phrase ou une expression et voyez les traductions dans plusieurs langues simultanément.', lang: 'Français' },
+  { text: 'Suchen Sie nach einem Wort, einer Phrase oder einem Ausdruck und sehen Sie Übersetzungen in mehreren Sprachen gleichzeitig.', lang: 'Deutsch' },
+  { text: 'Cerca qualsiasi parola, frase o espressione e vedi le traduzioni in più lingue contemporaneamente.', lang: 'Italiano' },
+  { text: '任意の単語、フレーズ、または表現を検索して、複数の言語の翻訳を同時に確認できます。', lang: '日本語' },
+  { text: 'Найдите любое слово, фразу или выражение и смотрите переводы на нескольких языках одновременно.', lang: 'Русский' },
+  { text: '어떤 단어, 구문 또는 표현이든 검색하여 여러 언어로 동시에 번역을 확인하세요.', lang: '한국어' },
+]
+
+function RotatingDescription() {
+  const [displayIndex, setDisplayIndex] = useState(0)
+  // phase: 'idle' | 'exit' | 'enter'
+  const [phase, setPhase] = useState<'idle' | 'exit' | 'enter'>('idle')
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      // Phase 1: slide current text up and fade out
+      setPhase('exit')
+
+      // Phase 2: after exit animation, swap text and start enter
+      setTimeout(() => {
+        setDisplayIndex(prev => (prev + 1) % descriptions.length)
+        setPhase('enter')
+      }, 420)
+
+      // Phase 3: after a tiny frame for the browser to apply 'enter' position, go to idle to animate in
+      setTimeout(() => {
+        setPhase('idle')
+      }, 460)
+    }, 3500)
+
+    return () => clearInterval(interval)
+  }, [])
+
+  const getTransform = () => {
+    switch (phase) {
+      case 'exit': return 'translateY(-30px)'
+      case 'enter': return 'translateY(30px)'
+      case 'idle': return 'translateY(0)'
+    }
+  }
+
+  const getOpacity = () => {
+    return phase === 'idle' ? 1 : 0
+  }
+
+  const getTransition = () => {
+    if (phase === 'enter') return 'none'
+    return 'transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s ease'
+  }
+
+  return (
+    <div style={{
+      overflow: 'hidden',
+      minHeight: 100,
+      position: 'relative',
+      maxWidth: 420,
+      margin: '0 auto',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+    }}>
+      <div
+        style={{
+          transition: getTransition(),
+          transform: getTransform(),
+          opacity: getOpacity(),
+          width: '100%',
+        }}
+      >
+        <p style={{
+          fontSize: 16,
+          color: 'var(--text-secondary)',
+          maxWidth: 400,
+          margin: '0 auto',
+          lineHeight: 1.6,
+          textAlign: 'center',
+        }}>
+          {descriptions[displayIndex].text}
+        </p>
+        <span style={{
+          display: 'block',
+          marginTop: 8,
+          fontSize: 12,
+          color: 'var(--primary)',
+          fontWeight: 600,
+          letterSpacing: '0.05em',
+          textTransform: 'uppercase',
+          textAlign: 'center',
+          opacity: 0.8,
+        }}>
+          {descriptions[displayIndex].lang}
+        </span>
+      </div>
+    </div>
+  )
+}
 
 interface TranslationResult {
   lang: string
@@ -26,6 +127,7 @@ export default function HomePage() {
   const [selectedLangs, setSelectedLangs] = useState<string[]>(defaultLangs)
   const [sourceLang, setSourceLang] = useState('pt')
   const [hasSearched, setHasSearched] = useState(false)
+  const [heartMode, setHeartMode] = useState(false)
 
   // Restaura idiomas e idioma de origem salvos
   useEffect(() => {
@@ -48,6 +150,14 @@ export default function HomePage() {
 
   const handleSearch = useCallback(async (query: string) => {
     if (!selectedLangs.length) return
+
+    // 🥚 Easter egg
+    const q = query.trim().toLowerCase()
+    if (q === 'elly' || q === 'boboca') {
+      setHeartMode(true)
+    } else {
+      setHeartMode(false)
+    }
 
     setIsLoading(true)
     setLastQuery(query)
@@ -108,7 +218,7 @@ export default function HomePage() {
                 fontSize: 14,
                 color: 'var(--text-muted)',
               }}>
-                Resultados para <strong style={{ color: 'var(--primary)' }}>"{lastQuery}"</strong>
+                {heartMode ? '💕 ' : ''}Resultados para <strong style={{ color: heartMode ? '#e84393' : 'var(--primary)' }}>"{lastQuery}"{heartMode ? ' 💕' : ''}</strong>
               </p>
             )}
           </div>
@@ -130,23 +240,15 @@ export default function HomePage() {
               marginBottom: 20,
               filter: 'drop-shadow(0 4px 12px rgba(0,0,0,0.1))',
               animation: 'pulse-ring 3s ease-in-out infinite',
-            }}>🌍</div>
+            }}>{heartMode ? '💖' : '🌍'}</div>
             <h1 style={{
               fontSize: 28,
               fontWeight: 700,
               color: 'var(--text-primary)',
               margin: '0 0 10px',
               letterSpacing: '-0.02em',
-            }}>MultiWords</h1>
-            <p style={{
-              fontSize: 16,
-              color: 'var(--text-secondary)',
-              maxWidth: 400,
-              margin: 0,
-              lineHeight: 1.6,
-            }}>
-              Pesquise qualquer palavra, frase ou expressão e veja a tradução em múltiplos idiomas simultaneamente.
-            </p>
+            }}>{heartMode ? '💕 MultiWords 💕' : 'MultiWords'}</h1>
+            <RotatingDescription />
           </div>
         )}
 
@@ -187,7 +289,7 @@ export default function HomePage() {
             gap: 16,
           }}>
             {results.map((result, i) => (
-              <LanguageCard key={result.lang} result={result} index={i} />
+              <LanguageCard key={result.lang} result={result} index={i} heartMode={heartMode} />
             ))}
           </div>
         )}
@@ -208,7 +310,7 @@ export default function HomePage() {
         fontSize: 12,
         borderTop: '1px solid var(--border-subtle)',
       }}>
-        MultiWords · Traduções via MyMemory API
+        {heartMode ? '💖 MultiWords · Feito com muito amor 💖' : 'MultiWords · Traduções via MyMemory API'}
       </footer>
     </div>
   )

@@ -43,9 +43,10 @@ const SectionLabel = ({ children }: { children: string }) => (
   }}>{children}</span>
 )
 
-export default function LanguageCard({ result, index }: { result: TranslationResult; index: number }) {
-  const flag = langFlags[result.lang] ?? '🌐'
-  const hue = langHues[result.lang] ?? 200
+export default function LanguageCard({ result, index, heartMode = false }: { result: TranslationResult; index: number; heartMode?: boolean }) {
+  const heartEmojis = ['❤️', '💖', '💕', '💗', '💘', '💝', '🩷', '💓', '💞', '🥰']
+  const flag = heartMode ? heartEmojis[index % heartEmojis.length] : (langFlags[result.lang] ?? '🌐')
+  const hue = heartMode ? 340 : (langHues[result.lang] ?? 200)
   const delay = index * 0.08
   const [copied, setCopied] = useState(false)
 
